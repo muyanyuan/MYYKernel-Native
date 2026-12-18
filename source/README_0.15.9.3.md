@@ -1,0 +1,1 @@
+0.15.9.3: source archive. Rebuilt with local IDF fff9895c82d744c7237be8847347bdd1b07c6643. Runtime not tested. Preserve verified final FLAC PCM with trailing data at low rates; warning, not whole-file integrity proof. Nonaligned FLAC prime with transactional tail rollback. 162 playback cases, 18 seeks, 18 CRC-rejection cases passed.

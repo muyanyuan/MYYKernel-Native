@@ -1,0 +1,1 @@
+Exact raw/slot byte comparison for stereo FLAC32 permits sharing cumulative CRC only when both states match. Mismatch uses independent CRCs. Independent DMA block CRC and retirement verification, MD5, frame CRC, pool64 and muted SD test retained. No dual-core offload.

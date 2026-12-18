@@ -1,0 +1,22 @@
+#include "render.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#define W 460u
+#define H 460u
+static uint16_t bg[W*H],screen[W*H],tile[MG_TILE_BYTES/2];
+static mg_rgb cache[115*115],scratch[115*115];
+static _Alignas(64) uint8_t mem[MG_TILE_BYTES*2];
+static mg_scene s;static nk_pool pool;static nk_dma_gate gate;static mg_output out;
+static int fail_before,fail_after,fail_send;static unsigned sends;
+static int sync_cb(void*p,size_t n,nk_dma_dir d,int after,void*ctx){(void)ctx;assert(p&&n&&d==NK_DMA_TX);return after?!fail_after:!fail_before;}
+static int submit(const uint16_t*p,mg_rect r,void*ctx){(void)ctx;if(fail_send)return 0;assert(r.x>=0&&r.y>=0&&r.x+r.w<=(int)W&&r.y+r.h<=(int)H);for(unsigned y=0;y<r.h;y++)memcpy(screen+(r.y+y)*W+r.x,p+y*r.w,r.w*2);sends++;return 1;}
+static unsigned dirty(void){unsigned n=0;for(unsigned i=0;i<MG_DAMAGE_WORDS;i++)for(unsigned j=0;j<32;j++)n+=(s.dirty[i]>>j)&1;return n;}
+static void flush(void){while(dirty()){assert(mg_present(&s,&out,50000,1000,3000,submit,0)==1);assert(out.active&&pool.used==1&&!nk_pool_ptr(&pool,out.handle));assert(mg_complete(&s,&out,1,1));assert(!pool.used);} }
+int main(void){assert(mg_cache_bytes(W,H)==39675);assert(!mg_cache_bytes(513,460));assert(!mg_init(&s,W,H,cache,sizeof cache,cache,sizeof cache,4));assert(mg_init(&s,W,H,cache,sizeof cache,scratch,sizeof scratch,4));for(unsigned y=0;y<H;y++)for(unsigned x=0;x<W;x++)bg[y*W+x]=((x+y)&1)?0xffff:0;assert(mg_background(&s,bg,W*H));assert(dirty()==435);assert(!mg_blur_step(&s,0));assert(!mg_blur_step(&s,3)&&s.blur_rows==3);while(!mg_blur_step(&s,7)){}assert(s.blur_rows==575);assert(cache[50*115+50].r>=127&&cache[50*115+50].r<=128);assert(nk_pool_init(&pool,mem,sizeof mem,MG_TILE_BYTES,64,NK_MEM_INTERNAL,NK_GRAPHICS_POOL));nk_dma_init(&gate,sync_cb,0);mg_output_init(&out,&pool,&gate);flush();assert(sends==435&&!memcmp(bg,screen,sizeof bg));puts("PASS 460x460 full frame: 435 tiles, bit-exact RGB565 background, incremental blur");
+mg_layer l={.rect={32,32,96,64},.kind=MG_GLASS,.radius=16,.opacity=255,.color=0xffff,.tint_alpha=30};assert(mg_set_layer(&s,0,&l));assert(dirty()==12);assert(mg_present(&s,&out,2000,1000,3000,submit,0)==0&&!pool.used);assert(dirty()==12);fail_before=1;assert(mg_present(&s,&out,50000,1000,3000,submit,0)==0&&!pool.used);fail_before=0;fail_send=1;assert(mg_present(&s,&out,50000,1000,3000,submit,0)==-1&&!pool.used&&dirty()==12);fail_send=0;assert(mg_present(&s,&out,50000,1000,3000,submit,0)==1);assert(!mg_complete(&s,&out,0,1));fail_after=1;assert(!mg_complete(&s,&out,1,1)&&out.active&&pool.used==1);fail_after=0;assert(mg_complete(&s,&out,1,1));flush();assert(screen[32*W+32]==bg[32*W+32]);assert(screen[50*W+60]!=bg[50*W+60]);assert(screen[50*W+60]==screen[50*W+61]);puts("PASS glass blur, tint, rounded corners, audio slack gate and DMA error recovery");
+/* Dirty updates arriving while a transfer is in flight must not disappear. */
+l.rect.x=64;assert(mg_set_layer(&s,0,&l));assert(dirty()==16);assert(mg_present(&s,&out,50000,1000,3000,submit,0)==1);unsigned id=out.tile;mg_damage(&s,(mg_rect){(int16_t)((id%s.cols)*32),(int16_t)((id/s.cols)*16),1,1});assert(mg_complete(&s,&out,1,1));assert(s.dirty[id/32]&(1u<<(id%32)));flush();assert(screen[50*W+45]==bg[50*W+45]);assert(screen[50*W+100]!=bg[50*W+100]);puts("PASS old/new layer damage and in-flight invalidation");
+uint16_t im[4]={0xf800,0x07e0,0x001f,0xffff};mg_layer pic={.rect={-1,0,2,2},.kind=MG_IMAGE,.opacity=255,.image=im,.image_pixels=4,.stride=2};assert(mg_set_layer(&s,1,&pic));mg_rect r;assert(mg_render_tile(&s,0,tile,MG_TILE_BYTES/2,&r));assert(tile[0]==0x07e0&&tile[32]==0xffff);pic.image_pixels=2;assert(!mg_set_layer(&s,1,&pic));assert(mg_render_tile(&s,434,tile,MG_TILE_BYTES/2,&r)&&r.w==12&&r.h==12);assert(!mg_render_tile(&s,435,tile,MG_TILE_BYTES/2,&r));assert(!mg_render_tile(&s,434,tile,1,&r));puts("PASS clipped sprites, invalid image, edge tile and output bounds");
+/* Odd dimensions and constant-color blur preserve all values. */
+uint16_t odd[35];mg_rgb a[4],b[4];mg_scene small;for(unsigned i=0;i<35;i++)odd[i]=0xf81f;assert(mg_init(&small,7,5,a,sizeof a,b,sizeof b,8));assert(mg_background(&small,odd,35));while(!mg_blur_step(&small,1)){}for(unsigned i=0;i<4;i++)assert(a[i].r==255&&a[i].g==0&&a[i].b==255);assert(mg_render_tile(&small,0,tile,512,&r)&&r.w==7&&r.h==5);assert(!memcmp(tile,odd,sizeof odd));puts("PASS odd dimensions and constant color preservation");return 0;}

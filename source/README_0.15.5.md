@@ -1,0 +1,28 @@
+# MYYKernel Native 0.15.5 — high-rate SD fast phase candidate
+
+## Device evidence and scope
+
+0.15.3 is the last real-device 24-bit/384 kHz 62-second passing baseline. On 0.15.4, all five real-device 32-bit/384 kHz tests failed with PCM_UNDERRUN at 71,424–77,568 retired frames (186–202 ms), CACHE_WAITS=79–138, MIN_AHEAD=0, IRQ_FAULT=7. Continuous extent mapping succeeded. The required input bandwidth is 3,072,000 bytes/s; an aligned 16 KiB request must complete on average every 5.333 ms including dispatch gaps. The previous maximum request duration (8.632 ms) alone cannot establish average throughput. Repeated early starvation indicates inadequate effective supply under those conditions. The new version is a candidate, not an independently device-qualified fix.
+
+## Actual changes
+
+- `sd_host.c`: retain existing single-step state machine and add a bounded fast wrapper. For a high-rate request only, advance immediately through ready states, max 10 state transitions per call; if a state has not advanced, return to caller immediately. No delay, register busy-spin or removal of timeout checks. Original reset/arm/stop ordering, automatic CMD12, exact byte counts, descriptor ownership/integrity, response checks and CMD13 remain mandatory. Boot 32-block async comparison exercises fast mode; 1-block and ordinary runtime requests retain legacy scheduling.
+- In fast mode, complementary poison fill and completed DMA bounce-to-cache copy use aligned volatile 32-bit reads/writes as applicable, with byte fallback for unaligned buffers. The PSRAM read-ahead cache has explicit 4-byte alignment. No changes to PCM packer or sample precision. No cache data is published on failed transfers.
+- High-rate coordinator kicks the owned read immediately after recording its slot and identity, instead of waiting one extra producer poll. One physical request outstanding. Ordinary two-window scheduling and synchronous read engine unchanged.
+- New telemetry `MYYK SD HIRES FAST PERF`: successful fast request count, poll count, bytes (split 64-bit counter), average service time, aggregate service B/s and first-to-last completion span B/s. Counts are since boot; restart before the test for isolation. Span includes submission gaps and idle intervals between tracks. Prefill is included. Neither figure is a direct SD wire speed measurement. Existing maximum request and polling statistics remain. 
+- No 32/64 KiB DMA expansion in this candidate: keep the 16 KiB bounce, eight descriptors, 8 x 16 KiB high-rate file cache, 32 PCM blocks, SD clock, PPA, I2S ISR, DAC and partition layout unchanged. Larger transfers need separate SRAM/IDMAC and boot qualification. Analog high-rate and 32-bit analog remain protected. No new CMake flags.
+
+## Device qualification
+
+Compile DIGITAL384 with same switches as 0.15.4: NORMAL_PLAYER, MP3_PLAYER, MP3_NEXT_PRIME, MP3_GAPLESS_TRIM, WAV/MP3/FLAC_CONTINUOUS, CROSS_FORMAT, SD_ASYNC_PROBE, SD_ASYNC_PLAY ON; SOURCE_ANALOG, SOURCE_ANALOG_HIGH, PERSIST_FLASH OFF. PLAYER: SOURCE_ANALOG and PERSIST_FLASH ON, SOURCE_ANALOG_HIGH OFF. Static persistence audit for PLAYER only. Flash app only at 0x10000; no full-chip erase or myy_store changes.
+
+1. Confirm `MYYK 0.15.5 S31 high-rate SD fast phase qualification RF off`, `HIRES_FAST=1`, boot async 1/32-block qualification PASS. If async qualification fails, do not try to force high-rate playback.
+2. Reboot and first play existing contiguous 5-second 32-bit/384k file. Expect 1,920,000 frames retired, CRCs 2b6f70a9, zero UNDERRUN/CRC_ERR/IRQ_FAULT, EOF, CACHE_ONLY=1. Capture full logs even on failure. No file regeneration needed.
+3. If short file passes, reboot and first play existing 62-second test (23,808,000 frames, both CRCs ad138fe4), capture >=75 s. Core1 target PASS and REAPED=1, DMA_DELTA>=87000. Check exact PCM account and zero underrun. Repeat prior 24-bit files and seek/pause/stop, then fragmented-file cases separately.
+4. Send `SD HIRES FAST PERF`, `SD ASYNC PLAY PERF`, `HIRES PIPE RESULT`, `WAV RESULT`, and `SOURCE ACCOUNT`. For steady continuous 32-bit playback, target effective service rate >=4,000,000 B/s (average service <=4096 us for 16 KiB) as margin, not a hard pass criterion. At least 3,072,000 B/s of long-run supply is required. Prefill and short recordings can distort throughput figures; the full long-track EOF and integrity results are authoritative. If service B/s remains below required rate, larger bursts or independently qualified SD clock become next candidates. If service B/s is sufficient but span B/s is poor, investigate submission gaps first. Do not enlarge buffers to hide a persistent bandwidth deficit.
+
+## Verification performed
+
+Actual ESP-IDF 6.1.1 / GCC 15.2.0 incremental builds DIGITAL384 (459344 B) and PLAYER (477280 B) succeeded, source tree compared to the build directory's kernel and ports identical. Both image-info checksums/hashes valid; PLAYER static persistence audit PASS and partition SHA256 matches baseline. No BIN bundled.
+
+Host UBSan tests: legacy/fast mock IDMAC 1/2/4/8/16/32 blocks; immediate-ready mock requires 7 -> 1 polls single-block, 9 -> 1 multi-block (not hardware speed); delayed transfer, timeout/wrap, cancellation, complementary poison, unaligned copy, corrupted descriptors and failed CMD13; actual resident coordinator tests; 32-bit contiguous and mapped WAV plus 24-bit mapped, old original 24-bit WAVs, RV32 ABI compile models and long MP3 gapless regressions. See evidence_0.15.5 logs. Synthetic PCM32 tests still use prescribed 3.5 ms transfer delay and cannot demonstrate S31 bandwidth. No physical-device test for 0.15.5 has been performed here.

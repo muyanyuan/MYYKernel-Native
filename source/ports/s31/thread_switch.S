@@ -1,0 +1,267 @@
+/* Cooperative ABI call boundary: caller-saved registers belong to compiler. */
+.section .text.myy_thread,"ax"
+.balign 4
+.global nt_switch
+nt_switch:
+    csrrci t2,mstatus,8
+    sw ra,0(a0)
+    sw sp,4(a0)
+    sw s0,8(a0)
+    sw s1,12(a0)
+    sw s2,16(a0)
+    sw s3,20(a0)
+    sw s4,24(a0)
+    sw s5,28(a0)
+    sw s6,32(a0)
+    sw s7,36(a0)
+    sw s8,40(a0)
+    sw s9,44(a0)
+    sw s10,48(a0)
+    sw s11,52(a0)
+    li t0,0x6000
+    and t1,t2,t0
+    sw t1,108(a0)
+    beqz t1,1f
+    fsw fs0,56(a0)
+    fsw fs1,60(a0)
+    fsw fs2,64(a0)
+    fsw fs3,68(a0)
+    fsw fs4,72(a0)
+    fsw fs5,76(a0)
+    fsw fs6,80(a0)
+    fsw fs7,84(a0)
+    fsw fs8,88(a0)
+    fsw fs9,92(a0)
+    fsw fs10,96(a0)
+    fsw fs11,100(a0)
+    frcsr t1
+    sw t1,104(a0)
+1:
+    lw t1,108(a1)
+    beqz t1,2f
+    csrs mstatus,t0
+    flw fs0,56(a1)
+    flw fs1,60(a1)
+    flw fs2,64(a1)
+    flw fs3,68(a1)
+    flw fs4,72(a1)
+    flw fs5,76(a1)
+    flw fs6,80(a1)
+    flw fs7,84(a1)
+    flw fs8,88(a1)
+    flw fs9,92(a1)
+    flw fs10,96(a1)
+    flw fs11,100(a1)
+    lw t1,104(a1)
+    fscsr t1
+2:
+    csrc mstatus,t0
+    lw t1,108(a1)
+    csrs mstatus,t1
+    lw ra,0(a1)
+    lw s0,8(a1)
+    lw s1,12(a1)
+    lw s2,16(a1)
+    lw s3,20(a1)
+    lw s4,24(a1)
+    lw s5,28(a1)
+    lw s6,32(a1)
+    lw s7,36(a1)
+    lw s8,40(a1)
+    lw s9,44(a1)
+    lw s10,48(a1)
+    lw s11,52(a1)
+    lw sp,4(a1)
+    andi t2,t2,8
+    csrs mstatus,t2
+    ret
+.global nt_bootstrap
+nt_bootstrap:
+    mv a0,s0
+    tail nt_entry
+
+/* Verify all 12 integer and 12 FP callee-saved registers plus FCSR across a yield. */
+.global nt_register_probe
+nt_register_probe:
+    addi sp,sp,-112
+    sw ra,0(sp)
+    sw a1,4(sp)
+    sw s0,8(sp)
+    fsw fs0,56(sp)
+    sw s1,12(sp)
+    fsw fs1,60(sp)
+    sw s2,16(sp)
+    fsw fs2,64(sp)
+    sw s3,20(sp)
+    fsw fs3,68(sp)
+    sw s4,24(sp)
+    fsw fs4,72(sp)
+    sw s5,28(sp)
+    fsw fs5,76(sp)
+    sw s6,32(sp)
+    fsw fs6,80(sp)
+    sw s7,36(sp)
+    fsw fs7,84(sp)
+    sw s8,40(sp)
+    fsw fs8,88(sp)
+    sw s9,44(sp)
+    fsw fs9,92(sp)
+    sw s10,48(sp)
+    fsw fs10,96(sp)
+    sw s11,52(sp)
+    fsw fs11,100(sp)
+    frcsr t0
+    sw t0,104(sp)
+    andi t0,a1,3
+    slli t0,t0,5
+    fscsr t0
+    addi s0,a1,1
+    addi t0,a1,101
+    fmv.w.x fs0,t0
+    addi s1,a1,2
+    addi t0,a1,102
+    fmv.w.x fs1,t0
+    addi s2,a1,3
+    addi t0,a1,103
+    fmv.w.x fs2,t0
+    addi s3,a1,4
+    addi t0,a1,104
+    fmv.w.x fs3,t0
+    addi s4,a1,5
+    addi t0,a1,105
+    fmv.w.x fs4,t0
+    addi s5,a1,6
+    addi t0,a1,106
+    fmv.w.x fs5,t0
+    addi s6,a1,7
+    addi t0,a1,107
+    fmv.w.x fs6,t0
+    addi s7,a1,8
+    addi t0,a1,108
+    fmv.w.x fs7,t0
+    addi s8,a1,9
+    addi t0,a1,109
+    fmv.w.x fs8,t0
+    addi s9,a1,10
+    addi t0,a1,110
+    fmv.w.x fs9,t0
+    addi s10,a1,11
+    addi t0,a1,111
+    fmv.w.x fs10,t0
+    addi s11,a1,12
+    addi t0,a1,112
+    fmv.w.x fs11,t0
+    call nt_yield
+    beqz a0,3f
+    lw t1,4(sp)
+    addi t0,t1,1
+    bne s0,t0,3f
+    addi t0,t1,101
+    fmv.x.w t2,fs0
+    bne t2,t0,3f
+    addi t0,t1,2
+    bne s1,t0,3f
+    addi t0,t1,102
+    fmv.x.w t2,fs1
+    bne t2,t0,3f
+    addi t0,t1,3
+    bne s2,t0,3f
+    addi t0,t1,103
+    fmv.x.w t2,fs2
+    bne t2,t0,3f
+    addi t0,t1,4
+    bne s3,t0,3f
+    addi t0,t1,104
+    fmv.x.w t2,fs3
+    bne t2,t0,3f
+    addi t0,t1,5
+    bne s4,t0,3f
+    addi t0,t1,105
+    fmv.x.w t2,fs4
+    bne t2,t0,3f
+    addi t0,t1,6
+    bne s5,t0,3f
+    addi t0,t1,106
+    fmv.x.w t2,fs5
+    bne t2,t0,3f
+    addi t0,t1,7
+    bne s6,t0,3f
+    addi t0,t1,107
+    fmv.x.w t2,fs6
+    bne t2,t0,3f
+    addi t0,t1,8
+    bne s7,t0,3f
+    addi t0,t1,108
+    fmv.x.w t2,fs7
+    bne t2,t0,3f
+    addi t0,t1,9
+    bne s8,t0,3f
+    addi t0,t1,109
+    fmv.x.w t2,fs8
+    bne t2,t0,3f
+    addi t0,t1,10
+    bne s9,t0,3f
+    addi t0,t1,110
+    fmv.x.w t2,fs9
+    bne t2,t0,3f
+    addi t0,t1,11
+    bne s10,t0,3f
+    addi t0,t1,111
+    fmv.x.w t2,fs10
+    bne t2,t0,3f
+    addi t0,t1,12
+    bne s11,t0,3f
+    addi t0,t1,112
+    fmv.x.w t2,fs11
+    bne t2,t0,3f
+    frcsr t0
+    andi t1,t1,3
+    slli t1,t1,5
+    bne t0,t1,3f
+    li a0,1
+    j 4f
+3:
+    li a0,0
+4:
+    lw t0,104(sp)
+    fscsr t0
+    lw s0,8(sp)
+    flw fs0,56(sp)
+    lw s1,12(sp)
+    flw fs1,60(sp)
+    lw s2,16(sp)
+    flw fs2,64(sp)
+    lw s3,20(sp)
+    flw fs3,68(sp)
+    lw s4,24(sp)
+    flw fs4,72(sp)
+    lw s5,28(sp)
+    flw fs5,76(sp)
+    lw s6,32(sp)
+    flw fs6,80(sp)
+    lw s7,36(sp)
+    flw fs7,84(sp)
+    lw s8,40(sp)
+    flw fs8,88(sp)
+    lw s9,44(sp)
+    flw fs9,92(sp)
+    lw s10,48(sp)
+    flw fs10,96(sp)
+    lw s11,52(sp)
+    flw fs11,100(sp)
+    lw ra,0(sp)
+    addi sp,sp,112
+    ret
+
+/* Dedicated synchronous trap sites; dispatcher recognizes exact PCs only.
+ * ECALL is always four bytes. Caller masks MIE across publish + trap. */
+.balign 4
+.global myy_np_enter_trap
+myy_np_enter_trap:
+    ecall
+    ret
+.balign 4
+.global myy_np_park_trap
+myy_np_park_trap:
+    ecall
+    ret

@@ -1,0 +1,4 @@
+6fa14e867bc2cb8feae87ed710fcacfaa8caac59aea7afcdf858bc872941eb3a  esp-idf-v6.1-nightplayer.tar.gz
+07572e75dd4ea96aea493af1614f3314ea90c5e205259b485d2c809e8d45986d  esp-idf-v6.1.1.zip
+ace5aae6afe98f754947be043d40173e2e22ace57754b11a394b7238eefa01cf  riscv32-esp-elf-15.2.0_20251204-x86_64-linux-gnu.tar.xz
+601c4521e5b1d681a51284ffd53c8e7e397efbb4a76e48ea988ac150a9aa8a83  MYY_S31_Python_Wheelhouse_cp313_x86_64.zip

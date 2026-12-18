@@ -1,0 +1,17 @@
+# 0.12.11 — automatic library and playback persistence (engineering candidate)
+
+**NOT a hardware-qualified upgrade. Do not install the candidate partition table or enable the experimental flash option on the music player yet.** The default build leaves persistence OFF. The current 0.12.10 partition layout and read-only TF filesystem remain unchanged by default. No PC-created manifest is required by the proposed automatic mode; the previous optional manifest remains available when persistence is disabled.
+
+## Intended automatic behavior
+- First boot with no valid catalog: scan the card, retain UTF-8 relative paths and sizes, save the catalog to the dedicated onboard flash journal.
+- Subsequent boots: bind the cache to card CID and mounted volume identity, load the catalog without a blocking recursive scan, then verify directories incrementally while idle. If the catalog changed, rebuild automatically. Actual directory verification is still required to detect nested additions and deletions; no hotplug guarantee. No saved physical cluster addresses are trusted; playback resolves the real path again.
+- Save selected song identity, browsing position, playback progress, level (including zero), and play mode at stopped/idle or orderly shutdown checkpoints. Restore selection and progress without autoplay; explicit PLAY resumes. Abrupt power loss restores the last committed state, not necessarily the last audible instant. Progress is permille and may be affected by estimated MP3 duration. No settings writes during active playback/seek.
+- Dual catalog banks and four rotating state records with metadata CRC, payload CRC and final commit marker. Previous committed data survives interrupted writes in host fault simulations. TF card remains read-only. Each catalog bank is about 504 KiB; an oversized catalog must fall back to scanning rather than be truncated silently.
+
+## Remaining qualification gate
+The original 16 MiB partition map has no unallocated region of the required size. `ports/s31/idf_probe/partitions_persistence_candidate.csv` proposes shrinking factory from 4 MiB to 3 MiB and reserving 1 MiB at 0x310000, while preserving all other partition offsets. It is NOT the default table. Confirm the actual board partition table, flash size, image size, linker map, and recovery method before considering any migration. Do not use a full-chip erase as part of this experiment.
+
+The native dual-core kernel does not initialize the usual FreeRTOS/NVS stack. The experimental adapter uses no-OS flash operations, core parking, interrupt guards and SRAM bounce buffers. Exact SDK API compatibility, cache-off call graph/IRAM residency (both cores), PSRAM isolation, actual hardware timing, flash encryption guards, and power interruption recovery still require full SDK build and physical qualification. `MYY_PERSIST_FLASH` defaults OFF; enabling it is not a user installation instruction. RF and high-rate analog remain under previous guards.
+
+## Evidence
+See TEST_RESULTS_0.12.11.txt. Host journal and actual extracted controller tests passed, including 718-song restore, 131 interrupted transaction points, state identity, card binding, duplicate filenames, exFAT verification and explicit resume. Targeted existing controller/storage/seek checks and RV32 declaration-only object compilation passed. Full SDK link, full regression, real flash write and physical power-off tests were not completed. Logs in fault-injection cases intentionally include FAIL. Host PASS does not qualify actual flash writes.

@@ -1,0 +1,2 @@
+# 0.15.12.42
+64-block SRAM PCM pool, 56-block reserve beyond 8 descriptors; short 1/2ms soft budgets; refresh queue snapshot after decode. Static heap start 0x2f06c260, SRAM end 0x2f07afc0, remaining address span 60768 bytes (not measured free heap). Global pool change affects normal playback too. No dual-core MD5 implementation. 12 scripts and PCM engine test passed. Hardware verification pending.

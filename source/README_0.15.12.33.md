@@ -1,0 +1,2 @@
+# 0.15.12.33
+Intermediate MP3 seeks use the currently displayed duration and only scan up to a verified target frame. No guessed byte offsets: the same sparse checkpoints and decoder preroll remain. A 1000-permille seek requires complete indexing and exact physical duration. Gapless trims remain verified before playback. During prefix indexing, duration remains ESTIMATED and may be revised at EOF. Retargeting can stop the scan if the requested target is covered. Initial indexing slice is included in scan telemetry.

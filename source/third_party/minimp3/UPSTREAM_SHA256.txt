@@ -1,0 +1,2 @@
+329779f0a72c8b2169e020ddbf358567543b20c96b0d7e5a84862dc86708d203  original minimp3.h
+https://raw.githubusercontent.com/lieff/minimp3/master/minimp3.h

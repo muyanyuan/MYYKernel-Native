@@ -1,0 +1,9 @@
+# EXPERIMENTAL: full SDK/link/map/board validation required before installing.
+# Name,Type,SubType,Offset,Size,Flags
+nvs,data,nvs,0x9000,24K,
+phy_init,data,phy,0xf000,4K,
+factory,app,factory,0x10000,3M,
+myy_store,data,0x40,0x310000,1M,
+cdrom,data,66,0x410000,1984K,
+font,data,65,0x600000,6M,
+ota_0,app,ota_0,0xc00000,4M,

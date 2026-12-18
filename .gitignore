@@ -1,0 +1,38 @@
+# Build outputs & binaries
+output/
+recovered_environment/
+**/build/
+*.bin
+*.elf
+*.map
+*.o
+*.obj
+*.a
+*.out
+
+# Logs, device captures, and test evidence
+*.log
+*.exit
+device_*.log
+previous_device.log
+current_tests/
+release_evidence/
+SHA256SUMS
+source/evidence_*/
+source/TEST_RESULTS*.txt
+source/IMAGE_INFO_*.txt
+sdk/recovery/
+
+# Ignore logs & temporary files in build_reference, keep only reproducible config files
+build_reference/*
+!build_reference/sdkconfig
+!build_reference/sdkconfig.h
+!build_reference/player_flags.json
+
+# Python & IDE caches
+__pycache__/
+*.py[cod]
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

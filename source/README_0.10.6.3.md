@@ -1,0 +1,21 @@
+# MYYKernel Native 0.10.6.3 — bounded resident preemption qualification
+
+Base: 0.10.6.2.1, hardware PASS for cooperative threads, PIE (64 swaps, 2 IRQ checks), audio 9/9, I2C and Tickless. No FreeRTOS.
+
+## Scope
+- After audio PASS, both ordinary thread probes PASS and (if enabled) PIE PASS with two IRQ observations, each hart runs a one-time bounded preemption probe from the resident safe point. Reuses the two retired 4 KiB test stacks per hart. No production task is preempted.
+- Reuses the existing 288-byte GPR/FPU interrupt frame and CLIC trap restore. A 1 ms periodic timer launches worker A, switches A/B directly for eight slices (seven A/B transitions, four visits each), then restores the resident root. Workers do not yield. Distinct sentinels check 24 GPRs, 32 FPRs and FCSR. Heartbeat progress required per slice, period checked 800–2000 us; root launch + run expected ~9 ms, upper deadline 20 ms based on 320 MHz mcycle. If the initial timer fails, awake root times out. If timer stops while worker executes, a dedicated ECALL attempts return to root; actual CLIC exception behavior is not yet hardware validated.
+- Core1 only: save root PIE state, canonicalize two different images, save live worker PIE image on every switch, compare against expected, restore next saved image and CSR. Root PIE state/readback verified on return. Tests keep PIE state live during scalar register sentinel loops; not a test of preemption during vector instructions. Dedicated probe only, normal IRQ handlers do not use PIE. Core0 has no PIE instructions. No change to trap_s31.S or PIE assembly.
+- Timer configuration uses existing shared register lock and foreground arm/stop; ISR only acknowledges local comparator. Prior Tickless one-shot path must requalify after probe; existing periodic/busy fallback remains. Probe interrupts are intentionally not counted as normal idle timer wakes. Audio IRQ path remains first and unchanged; audio test runs before this probe, not concurrently.
+- No thread hardware IPI, no general nt_sched forced preemption, priority inheritance, ISR-safe resource APIs, or dynamic thread stacks. WIFI remains OFF. No claim of wireless ABI compatibility.
+
+## Build
+Default enabled only when MYY_THREAD_PROBE, MYY_RESIDENT_WFI and MYY_RESIDENT_TICKLESS are enabled. `-DMYY_RESIDENT_PREEMPT_PROBE=OFF` restores prior cooperative path; keep SERVICE_PROBE enabled. `-DMYY_PIE_PROBE=OFF` runs scalar-only qualification. Default both cores WFI/Tickless masks=3 needed for dual-core qualification. PIE assembler retains xespv architecture only for pie_context.S.
+
+## Serial
+Expect `MYYK RESIDENT PREEMPT CONFIG ENABLE=1 QUANTUM_US=1000 SLICES=8 SCOPE=POST_SUITE THREAD_IPI=OFF` then after earlier suite PASS, both `MYYK RESIDENT PREEMPT CORE=... RESULT=PASS ERR=0 SCHED_ERR=0 SLICES=8 SWITCHES=7 VISIT0=4 VISIT1=4 LOOP0=... LOOP1=... REGERR0=0 REGERR1=0 ... GUARD=1 ... TIMER_RESTORE=1`. Core1 PIE enabled: PIE_CHECKS=8 DISTINCT=3f ROOT_PIE_OK=1. Core0 PIE fields zero (not applicable). Expect `MYYK RESIDENT PREEMPT SUITE RESULT=PASS THREAD_PREEMPT=UNQUALIFIED THREAD_IPI=OFF WIFI=OFF` and subsequent stable idle heartbeats.
+
+ERR: 1 idle/stack prerequisites, 2 PIE qualification/address, 3 timer arm, 4 worker/sequence/deadline, 5 guard, 6 PIE preservation/root result, 7 timer restore. SCHED_ERR: 1 invalid scheduler state, 2 no worker progress/register error, 3 PIE image mismatch, 4 worker ECALL escape, 5 invalid tick span. REGERR: 1 integer, 2 FPU/FCSR, 3 deadline. Multiple errors can be summarized by the last check, so retain all fields. If earlier suites fail the new probe does not run. If hardware traps or fails to restore, use rollback option and send full serial. No automatic recovery from arbitrary exception or CPU lockup.
+
+## Validation
+Actual host `tests/run.sh` exit 0, including direct frame scheduler, actual dispatch mock with PIE register bank, stale timer, corrupted bank, explicit worker escape, no initial IRQ. RV32 ilp32f worker assembly and new C integration compiled using Clang with hardware declaration stubs, not an S31 SDK link. CMake compile command generation verifies scalar vs xespv isolation. No S31 toolchain, QEMU execution or target hardware test in this environment. See TEST_RESULTS_0.10.6.3.txt.

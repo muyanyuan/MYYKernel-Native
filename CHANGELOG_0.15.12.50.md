@@ -1,0 +1,6 @@
+# .50 — Deferred wide FLAC frame-body CRC16
+.49 measured boot 161792/163840 retired/produced, 421.33 ms, FLAC average 6456us, refill 181us, CRC_ERR=0, UNDERRUN=1, no SD cache waits. Three later 384k tests retired 137216, 159744 (seek), 120832; MD5 drain PASS all, HELP=20 and 33 on two repeated opens. Ordinary sources including FLAC open, analog playback, seek and memory work after high-rate tests.
+- Wide-only CRC16 body accumulator now batches consumed immutable input bytes at each input window refill and before reading the frame footer. Header CRC8 and CRC16 handled eagerly; footer excluded from expected body CRC. Both synchronous and sliced wide decoder use the same original polynomial. Narrow decoder remains eager.
+- Resident get() and aligned verbatim skips per-field CRC work only with active deferred mode, retains frame limits and exact cursor advancement. Descriptor copies carry CRC cursor/input/accumulator together. CRC still mandatory before stereo reconstruction/PCM publication.
+- New real corruption/truncation fixture tests, 285109 differential bit fields spanning refills/checkpoints. Previous MD5 assist/recovery, refill, CRC32 and mute guards retained.
+- Host x86 timing benchmark mixed/no demonstrated speedup; target RV32 behavior unverified. This is an experimental optimization, not a claim of stable 384kHz playback.

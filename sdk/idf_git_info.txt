@@ -1,0 +1,27 @@
+HEAD=fff9895c82d744c7237be8847347bdd1b07c6643
+
+ M components/bt/CMakeLists.txt
+ M components/bt/host/bluedroid/Kconfig.in
+ M components/bt/host/bluedroid/btc/profile/std/a2dp/bta_av_co.c
+ M components/bt/host/bluedroid/btc/profile/std/a2dp/btc_a2dp_source.c
+ M components/bt/host/bluedroid/stack/avdt/avdt_msg.c
+ M components/fatfs/src/ffconf.h
+?? components/bt/CMakeLists.txt.before-nightplayer-ldac
+?? components/bt/host/bluedroid/Kconfig.in.before-nightplayer-ldac
+?? components/bt/host/bluedroid/api/include/api/esp_a2dp_api.h.before-nightplayer-ldac
+?? components/bt/host/bluedroid/bta/av/bta_av_aact.c.before-nightplayer-ldac
+?? components/bt/host/bluedroid/btc/profile/std/a2dp/bta_av_co.c.before-nightplayer-ldac
+?? components/bt/host/bluedroid/btc/profile/std/a2dp/btc_a2dp_source.c.before-nightplayer-ldac
+?? components/bt/host/bluedroid/btc/profile/std/a2dp/btc_av.c.before-nightplayer-ldac
+?? components/bt/host/bluedroid/btc/profile/std/a2dp/include/btc_av_co.h.before-nightplayer-ldac
+?? components/bt/host/bluedroid/btc/profile/std/a2dp/nightplayer_aac.h
+?? components/bt/host/bluedroid/btc/profile/std/a2dp/nightplayer_aac_encoder.h
+?? components/bt/host/bluedroid/btc/profile/std/a2dp/nightplayer_ldac.h.before-nightplayer-ldac
+?? components/bt/host/bluedroid/btc/profile/std/a2dp/nightplayer_ldac_encoder.h.before-nightplayer-ldac
+?? components/bt/host/bluedroid/btc/profile/std/include/btc_av_api.h.before-nightplayer-ldac
+?? components/bt/host/bluedroid/common/include/common/bluedroid_user_config.h.before-nightplayer-ldac
+?? components/bt/host/bluedroid/common/include/common/bt_target.h.before-nightplayer-ldac
+?? components/bt/host/bluedroid/stack/avdt/avdt_ad.c.before-nightplayer-ldac
+?? components/bt/host/bluedroid/stack/avdt/avdt_msg.c.before-nightplayer-ldac
+?? components/bt/nightplayer_vo_aacenc/
+?? idf-local.patch

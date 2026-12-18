@@ -1,0 +1,1 @@
+Wide-only reserve-aware refill: 2/4ms soft budget, up to 16 blocks/slices, no spin on no progress. Bulk slot CRC equivalent to prior per-word CRC. Ordinary refill unchanged. 12 host scripts passed; real hardware pending.

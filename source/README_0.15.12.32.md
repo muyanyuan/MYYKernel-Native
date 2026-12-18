@@ -1,0 +1,2 @@
+# 0.15.12.32
+Read-only muted triple overlap uses bounded fast SD state progression, avoids redundant checkpoints after all 2048 sector reads, and requires measured real-time throughput before runtime FLAC32 admission. 20% time headroom is reported separately (480000 frames/s at 384k). Normal analog/persistence configuration unchanged; FLAC32 analog stays disabled. Hardware performance must be measured on target.
